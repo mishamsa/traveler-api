@@ -41,3 +41,14 @@ hurl --test tests/*.hurl --variables-file tests/variables.properties  # потр
 ```
 
 Опис API в `docs/travel_api_swagger.json` можна переглянути у Swagger Editor.
+
+## Навантажувальні тести k6
+
+Сценарії викладача лежать у `tests/performance-tests/tests`, власні в `tests/performance-tests/scenarios`.
+
+```bash
+k6 run tests/performance-tests/tests/smoke-test.js
+k6 run tests/performance-tests/scenarios/load.js        # також stress.js, spike.js, endurance.js
+```
+
+Адресу сервера задає змінна `API_URL`, файл для результатів у JSON змінна `REPORT`.
