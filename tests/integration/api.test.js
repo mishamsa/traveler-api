@@ -39,6 +39,13 @@ test('CRUD плану', async () => {
   assert.equal((await call('GET', url)).status, 404);
 });
 
+test('DELETE приймає порожнє тіло з Content-Type: application/json', async () => {
+  const plan = await newPlan();
+  const headers = { 'content-type': 'application/json' };
+  assert.equal((await app.inject({ method: 'DELETE', url: `/api/travel-plans/${plan.id}`, headers })).statusCode, 204);
+  assert.equal((await app.inject({ method: 'POST', url: '/api/travel-plans', headers })).statusCode, 400);
+});
+
 test('видалення плану видаляє локації', async () => {
   const plan = await newPlan();
   const location = await addLocation(plan, 'Paris');

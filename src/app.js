@@ -10,6 +10,11 @@ export function createApp(pool, { logger = false } = {}) {
   // Типи не перетворюються: рядок "100" не є числом
   const app = Fastify({ logger, ajv: { customOptions: { coerceTypes: false, multipleOfPrecision: 6 } } });
 
+  // DELETE часто надсилають із Content-Type: application/json, але без тіла
+  const parseJson = app.getDefaultJsonParser('error', 'error');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (request, body, done) =>
+    (body === '' ? done(null, undefined) : parseJson(request, body, done)));
+
   app.addHook('onSend', async (request, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff');
   });
