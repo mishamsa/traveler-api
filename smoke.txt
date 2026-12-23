@@ -1,0 +1,195 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: tests/performance-tests/tests/smoke-test.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 5 max VUs, 50s max duration (incl. graceful stop):
+              * default: Up to 5 looping VUs for 20s over 3 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+time="2026-12-23T20:16:04Z" level=info msg="================================================================================" source=console
+time="2026-12-23T20:16:04Z" level=info msg="🔥 SMOKE TEST - Basic Functionality Check" source=console
+time="2026-12-23T20:16:04Z" level=info msg="================================================================================" source=console
+time="2026-12-23T20:16:04Z" level=info msg="Target: 5 concurrent users (minimal load)" source=console
+time="2026-12-23T20:16:04Z" level=info msg="Duration: 2 minutes" source=console
+time="2026-12-23T20:16:04Z" level=info msg="Purpose: Verify API is functional before heavy load testing" source=console
+time="2026-12-23T20:16:04Z" level=info source=console
+time="2026-12-23T20:16:04Z" level=info msg="Testing:" source=console
+time="2026-12-23T20:16:04Z" level=info msg="  ✓ Health check" source=console
+time="2026-12-23T20:16:04Z" level=info msg="  ✓ List travel plans" source=console
+time="2026-12-23T20:16:04Z" level=info msg="  ✓ Create travel plan" source=console
+time="2026-12-23T20:16:04Z" level=info msg="  ✓ Read travel plan" source=console
+time="2026-12-23T20:16:04Z" level=info msg="  ✓ Add location" source=console
+time="2026-12-23T20:16:04Z" level=info msg="  ✓ Update travel plan" source=console
+time="2026-12-23T20:16:04Z" level=info msg="  ✓ Delete travel plan" source=console
+time="2026-12-23T20:16:04Z" level=info msg="================================================================================" source=console
+time="2026-12-23T20:16:04Z" level=info source=console
+
+running (01.0s), 1/5 VUs, 0 complete and 0 interrupted iterations
+default   [   5% ] 1/5 VUs  01.0s/20.0s
+
+running (02.0s), 1/5 VUs, 0 complete and 0 interrupted iterations
+default   [  10% ] 1/5 VUs  02.0s/20.0s
+
+running (03.0s), 1/5 VUs, 0 complete and 0 interrupted iterations
+default   [  15% ] 1/5 VUs  03.0s/20.0s
+
+running (04.0s), 1/5 VUs, 0 complete and 0 interrupted iterations
+default   [  20% ] 1/5 VUs  04.0s/20.0s
+
+running (05.0s), 1/5 VUs, 0 complete and 0 interrupted iterations
+default   [  25% ] 1/5 VUs  05.0s/20.0s
+
+running (06.0s), 2/5 VUs, 0 complete and 0 interrupted iterations
+default   [  30% ] 2/5 VUs  06.0s/20.0s
+
+running (07.0s), 2/5 VUs, 0 complete and 0 interrupted iterations
+default   [  35% ] 2/5 VUs  07.0s/20.0s
+
+running (08.0s), 2/5 VUs, 0 complete and 0 interrupted iterations
+default   [  40% ] 2/5 VUs  08.0s/20.0s
+
+running (09.0s), 3/5 VUs, 1 complete and 0 interrupted iterations
+default   [  45% ] 3/5 VUs  09.0s/20.0s
+
+running (10.0s), 3/5 VUs, 1 complete and 0 interrupted iterations
+default   [  50% ] 3/5 VUs  10.0s/20.0s
+
+running (11.0s), 3/5 VUs, 1 complete and 0 interrupted iterations
+default   [  55% ] 3/5 VUs  11.0s/20.0s
+
+running (12.0s), 4/5 VUs, 1 complete and 0 interrupted iterations
+default   [  60% ] 4/5 VUs  12.0s/20.0s
+
+running (13.0s), 4/5 VUs, 1 complete and 0 interrupted iterations
+default   [  65% ] 4/5 VUs  13.0s/20.0s
+
+running (14.0s), 4/5 VUs, 2 complete and 0 interrupted iterations
+default   [  70% ] 4/5 VUs  14.0s/20.0s
+
+running (15.0s), 4/5 VUs, 2 complete and 0 interrupted iterations
+default   [  75% ] 4/5 VUs  15.0s/20.0s
+
+running (16.0s), 5/5 VUs, 2 complete and 0 interrupted iterations
+default   [  80% ] 5/5 VUs  16.0s/20.0s
+
+running (17.0s), 5/5 VUs, 2 complete and 0 interrupted iterations
+default   [  85% ] 5/5 VUs  17.0s/20.0s
+
+running (18.0s), 5/5 VUs, 4 complete and 0 interrupted iterations
+default   [  90% ] 5/5 VUs  18.0s/20.0s
+
+running (19.0s), 5/5 VUs, 4 complete and 0 interrupted iterations
+default   [  95% ] 5/5 VUs  19.0s/20.0s
+
+running (20.0s), 5/5 VUs, 4 complete and 0 interrupted iterations
+default   [ 100% ] 5/5 VUs  20.0s/20.0s
+
+running (21.0s), 4/5 VUs, 5 complete and 0 interrupted iterations
+default ↓ [ 100% ] 5/5 VUs  20s
+
+running (22.0s), 3/5 VUs, 6 complete and 0 interrupted iterations
+default ↓ [ 100% ] 5/5 VUs  20s
+
+running (23.0s), 3/5 VUs, 6 complete and 0 interrupted iterations
+default ↓ [ 100% ] 5/5 VUs  20s
+
+running (24.0s), 2/5 VUs, 7 complete and 0 interrupted iterations
+default ↓ [ 100% ] 5/5 VUs  20s
+
+running (25.0s), 2/5 VUs, 7 complete and 0 interrupted iterations
+default ↓ [ 100% ] 5/5 VUs  20s
+
+running (26.0s), 2/5 VUs, 7 complete and 0 interrupted iterations
+default ↓ [ 100% ] 5/5 VUs  20s
+time="2026-12-23T20:16:31Z" level=info source=console
+time="2026-12-23T20:16:31Z" level=info msg="================================================================================" source=console
+time="2026-12-23T20:16:31Z" level=info msg="🔥 SMOKE TEST COMPLETED" source=console
+time="2026-12-23T20:16:31Z" level=info msg="================================================================================" source=console
+time="2026-12-23T20:16:31Z" level=info source=console
+time="2026-12-23T20:16:31Z" level=info msg="Next steps:" source=console
+time="2026-12-23T20:16:31Z" level=info msg="  ✓ If all checks passed → proceed with load testing" source=console
+time="2026-12-23T20:16:31Z" level=info msg="  ✗ If checks failed → fix issues before load testing" source=console
+time="2026-12-23T20:16:31Z" level=info msg="================================================================================" source=console
+
+
+  █ THRESHOLDS 
+
+    api_errors
+    ✓ 'rate==0' rate=0.00%
+
+    checks
+    ✓ 'rate>0.90' rate=100.00%
+
+    http_req_duration
+    ✓ 'p(95)<2000' p(95)=8.67ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+      {type:read}
+      ✓ 'rate<0.12' rate=0.00%
+
+      {type:write}
+      ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 243     9.174405/s
+    checks_succeeded...: 100.00% 243 out of 243
+    checks_failed......: 0.00%   0 out of 243
+
+    ✓ status is one of [200]
+    ✓ API is healthy
+    ✓ status is healthy
+    ✓ plans list retrieved
+    ✓ response is array
+    ✓ status is one of [201]
+    ✓ plan created successfully
+    ✓ plan has valid UUID
+    ✓ plan has version 1
+    ✓ plan retrieved successfully
+    ✓ plan has locations array
+    ✓ location created successfully
+    ✓ location has visit_order
+    ✓ location linked to plan
+    ✓ status is one of [200,409]
+    ✓ plan updated successfully
+    ✓ version incremented
+    ✓ status is one of [204]
+    ✓ plan deleted successfully
+    ✓ status is one of [404]
+    ✓ plan is deleted (404)
+
+    CUSTOM
+    api_errors.....................: 0.00% 0 out of 81
+
+    HTTP
+    http_req_duration..............: avg=3.39ms min=1ms   med=1.76ms max=73.4ms p(90)=3.14ms p(95)=8.67ms
+      { expected_response:true }...: avg=3.39ms min=1ms   med=1.76ms max=73.4ms p(90)=3.14ms p(95)=8.67ms
+    http_req_failed................: 0.00% 0 out of 81
+      { type:read }................: 0.00% 0 out of 45
+      { type:write }...............: 0.00% 0 out of 36
+    http_reqs......................: 81    3.058135/s
+
+    EXECUTION
+    iteration_duration.............: avg=8.69s  min=8.09s med=8.69s  max=9.2s   p(90)=9.14s  p(95)=9.17s 
+    iterations.....................: 9     0.339793/s
+    vus............................: 2     min=1       max=5
+    vus_max........................: 5     min=5       max=5
+
+    NETWORK
+    data_received..................: 40 kB 1.5 kB/s
+    data_sent......................: 17 kB 638 B/s
+
+
+
+
+running (26.5s), 0/5 VUs, 9 complete and 0 interrupted iterations
+default ✓ [ 100% ] 0/5 VUs  20s

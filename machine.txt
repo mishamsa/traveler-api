@@ -1,0 +1,6 @@
+4
+               total        used        free      shared  buff/cache   available
+Mem:           15982        1049       13921          71        1373       14933
+v22.23.5
+psql (PostgreSQL) 16.16 (Ubuntu 16.16-1.pgdg24.04+1)
+k6 v1.4.0 (commit/a9f9e3b28a, go1.25.4, linux/amd64)
