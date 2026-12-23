@@ -3,9 +3,9 @@
 source ci/lib.sh
 sed 's/change_me/travel/' .env.example > .env
 npm ci --silent && npm run migrate
-npm start > out/server.log 2>&1 & SERVER=$!
+node src/server.js > out/server.log 2>&1 & SERVER=$!
 wait_api; run_load native
-pkill -P $SERVER; kill $SERVER 2>/dev/null || true
+kill $SERVER; wait $SERVER || true
 sudo systemctl stop postgresql
 
 # Версія PostgreSQL у контейнері та сама, що й у системі, щоб порівнювати лише вплив Docker
