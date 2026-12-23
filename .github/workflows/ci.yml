@@ -1,0 +1,22 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://travel:travel@localhost:5432/travel_planner_prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: ./.github/actions/tools
+      - run: npm ci && npm run migrate
+      - run: npm test
+      - name: Hurl and k6 smoke tests
+        run: |
+          npm start & sleep 3
+          hurl --test tests/*.hurl --variables-file tests/variables.properties
+          k6 run tests/performance-tests/tests/smoke-test.js
