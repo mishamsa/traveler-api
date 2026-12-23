@@ -12,7 +12,8 @@ services:
     volumes:
       # Починаючи з версії 18 образ зберігає дані в підкаталозі /var/lib/postgresql/<версія>
       - postgres_data:/var/lib/postgresql
-      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+      - ./db/migrations:/migrations:ro
+      - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
     ports:
       # Доступ лише з цього комп'ютера
       - "127.0.0.1:${DB_PORT:-5432}:5432"

@@ -1,0 +1,25 @@
+# Логічна реплікація: docker compose -f docker-compose.yml -f compose.logical.yml up --build
+services:
+  postgres:
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment: &replication
+      REPLICATION_USER: ${REPLICATION_USER:?Задайте REPLICATION_USER у файлі .env}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?Задайте REPLICATION_PASSWORD у файлі .env}
+    volumes:
+      - ./db/replication/logical/publisher.sh:/replication.sh:ro
+
+  # Replica доступна на порту 55432
+  replica:
+    extends: { file: docker-compose.yml, service: postgres }
+    environment: *replication
+    volumes: !override
+      - replica_data:/var/lib/postgresql
+      - ./db/migrations:/migrations:ro
+      - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./db/replication/logical/subscriber.sh:/replication.sh:ro
+    ports: !override ["127.0.0.1:55432:5432"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  replica_data:

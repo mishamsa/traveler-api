@@ -40,6 +40,16 @@ cp .env.example .env      # змініть DB_PASSWORD
 docker compose up --build
 ```
 
+## Реплікація PostgreSQL
+
+| Варіант | Команда |
+|---|---|
+| Логічна | `docker compose -f docker-compose.yml -f compose.logical.yml up --build` |
+| Фізична асинхронна, 2 репліки | `docker compose -f docker-compose.yml -f compose.physical.yml up --build` |
+| Фізична синхронна | те саме з додатковим `-f compose.sync.yml` |
+
+Master доступний на порту 5432, репліки на 55432 і 55433. Перед зміною варіанта видаліть томи: `docker compose down -v`.
+
 ## Тести
 
 ```bash
