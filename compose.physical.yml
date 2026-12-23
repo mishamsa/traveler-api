@@ -1,0 +1,32 @@
+# Фізична реплікація з двома репліками:
+#   docker compose -f docker-compose.yml -f compose.physical.yml up --build
+services:
+  postgres:
+    environment: &replication
+      REPLICATION_USER: ${REPLICATION_USER:?Задайте REPLICATION_USER у файлі .env}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?Задайте REPLICATION_PASSWORD у файлі .env}
+    volumes:
+      - ./db/replication/physical/primary.sh:/replication.sh:ro
+
+  replica1: &replica
+    extends: { file: docker-compose.yml, service: postgres }
+    entrypoint: ["bash", "/replica.sh"]
+    environment: { <<: *replication, REPLICA_NAME: replica1 }
+    volumes: !override
+      - replica1_data:/var/lib/postgresql
+      - ./db/replication/physical/replica.sh:/replica.sh:ro
+    ports: !override ["127.0.0.1:55432:5432"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  replica2:
+    <<: *replica
+    environment: { <<: *replication, REPLICA_NAME: replica2 }
+    volumes: !override
+      - replica2_data:/var/lib/postgresql
+      - ./db/replication/physical/replica.sh:/replica.sh:ro
+    ports: !override ["127.0.0.1:55433:5432"]
+
+volumes:
+  replica1_data:
+  replica2_data:
