@@ -1,0 +1,44 @@
+Час міграції 500 000 локацій:	0m19.634s
+
+$ розмір
+ plans  | locations_jsonb | locations_table 
+--------+-----------------+-----------------
+ 100000 |          500000 |          500000
+(1 row)
+
+ таблиця locations з індексами | дані JSONB | індекс GIN 
+-------------------------------+------------+------------
+ 121 MB                        | 163 MB     | 31 MB
+(1 row)
+
+
+$ SELECT * FROM locations WHERE travel_plan_id = '804d1b29-6b7e-46cb-a140-4d588c4900ed' ORDER BY visit_order
+Index Scan using unique_visit_order on locations  (cost=0.42..24.51 rows=5 width=151) (actual time=0.017..0.029 rows=5.00 loops=1)
+  Index Cond: (travel_plan_id = '804d1b29-6b7e-46cb-a140-4d588c4900ed'::uuid)
+  Index Searches: 1
+Planning Time: 0.803 ms
+Execution Time: 0.108 ms
+
+$ SELECT locations FROM travel_plans WHERE id = '804d1b29-6b7e-46cb-a140-4d588c4900ed'
+Index Scan using travel_plans_pkey on travel_plans  (cost=0.42..8.44 rows=1 width=1708) (actual time=0.025..0.028 rows=1.00 loops=1)
+  Index Cond: (id = '804d1b29-6b7e-46cb-a140-4d588c4900ed'::uuid)
+  Index Searches: 1
+Planning Time: 0.678 ms
+Execution Time: 0.085 ms
+
+$ SELECT * FROM locations WHERE id = 'b23193b5-ace1-4173-b486-71636d6847ab'
+Index Scan using locations_pkey on locations  (cost=0.42..8.44 rows=1 width=151) (actual time=0.022..0.025 rows=1.00 loops=1)
+  Index Cond: (id = 'b23193b5-ace1-4173-b486-71636d6847ab'::uuid)
+  Index Searches: 1
+Planning Time: 0.687 ms
+Execution Time: 0.125 ms
+
+$ SELECT id FROM travel_plans WHERE locations @> '[{"id": "b23193b5-ace1-4173-b486-71636d6847ab"}]'
+Bitmap Heap Scan on travel_plans  (cost=22.35..3375.87 rows=1000 width=16) (actual time=0.037..0.039 rows=1.00 loops=1)
+  Recheck Cond: (locations @> '[{"id": "b23193b5-ace1-4173-b486-71636d6847ab"}]'::jsonb)
+  Heap Blocks: exact=1
+  ->  Bitmap Index Scan on idx_plans_locations  (cost=0.00..22.10 rows=1000 width=0) (actual time=0.021..0.023 rows=1.00 loops=1)
+        Index Cond: (locations @> '[{"id": "b23193b5-ace1-4173-b486-71636d6847ab"}]'::jsonb)
+        Index Searches: 1
+Planning Time: 0.627 ms
+Execution Time: 0.101 ms

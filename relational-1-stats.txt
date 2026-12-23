@@ -1,0 +1,3 @@
+NAME                  CPU %     MEM USAGE / LIMIT
+traveler-app-1        50.80%    44.84MiB / 512MiB
+traveler-postgres-1   49.21%    206.7MiB / 1GiB
