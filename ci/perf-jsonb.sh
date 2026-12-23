@@ -23,13 +23,16 @@ id=$(sql -Atc 'SELECT id FROM travel_plans LIMIT 1 OFFSET 50000'); location=$(sq
     -c "SELECT pg_size_pretty(pg_total_relation_size('locations')) AS \"таблиця locations з індексами\", pg_size_pretty(sum(pg_column_size(locations))) AS \"дані JSONB\", pg_size_pretty(pg_relation_size('idx_plans_locations')) AS \"індекс GIN\" FROM travel_plans"
   for q in "SELECT * FROM locations WHERE travel_plan_id = '$id' ORDER BY visit_order" "SELECT locations FROM travel_plans WHERE id = '$id'" \
            "SELECT * FROM locations WHERE id = '$location'" "SELECT id FROM travel_plans WHERE locations @> '[{\"id\": \"$location\"}]'"; do
-    echo; echo "\$ $q"; sql -At -c "$q" >/dev/null; sql -At -c "EXPLAIN (ANALYZE, BUFFERS, SUMMARY ON) $q" | grep -vE '^Planning:|^  Buffers: shared hit=[0-9]+ read|Memory'
+    echo; echo "\$ $q"; sql -At -c "$q" >/dev/null; sql -At -c "EXPLAIN (ANALYZE, BUFFERS OFF) $q"
   done
 } | tee -a out/analysis.txt
 
-run_load relational
-LOCATIONS_STORAGE=jsonb docker compose up -d --wait
-sql -q -c 'VACUUM ANALYZE' -c CHECKPOINT
-run_load jsonb
+# Однакова підготовка перед кожним прогоном і чергування, щоб порядок не впливав на результат
+for round in 1 2; do
+  for storage in relational jsonb; do
+    LOCATIONS_STORAGE=$storage docker compose up -d --wait
+    sql -q -c 'VACUUM ANALYZE' -c CHECKPOINT; sleep 10
+    run_load "$storage-$round"
+  done
+done
 hurl_tests 2>&1 | tee out/hurl.txt
-
