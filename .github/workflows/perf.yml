@@ -7,7 +7,7 @@ on:
 permissions: { contents: write }
 jobs:
   native:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 80
     env:
       DATABASE_URL: postgres://travel:travel@localhost:5432/travel_planner_prod
