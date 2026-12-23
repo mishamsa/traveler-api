@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import * as locations from './locations.js';
+import { registerMetrics } from './metrics.js';
 import * as plans from './plans.js';
 import * as schemas from './schemas.js';
 
@@ -37,6 +38,8 @@ export function createApp(storage, { logger = false } = {}) {
     request.log.error(error);
     return reply.code(500).send({ error: 'Internal server error' });
   });
+
+  registerMetrics(app, storage);
 
   app.get('/health', async (request, reply) => {
     const started = performance.now();

@@ -151,6 +151,16 @@ test('зміна порядку зсуває сусідні локації', asy
   assert.deepEqual(await order(plan), ['D:1', 'B:2', 'A:3', 'C:4']);
 });
 
+test('метрики групуються за маршрутом, а не за окремим планом', async () => {
+  const plan = await newPlan();
+  await call('GET', `/api/travel-plans/${plan.id}`);
+  const { body } = await app.inject('/metrics');
+  assert.match(body, /http_request_duration_seconds_count\{method="GET",route="\/api\/travel-plans\/:id",status="200"\} \d+/);
+  assert.match(body, /optimistic_lock_conflicts_total [1-9]/);
+  assert.match(body, /db_pool_connections\{state="waiting"\} 0/);
+  assert.ok(!body.includes(plan.id));
+});
+
 test('health: 503 без бази', async () => {
   assert.equal((await call('GET', '/health')).status, 200);
   const deadPool = createPool('postgres://nobody@127.0.0.1:1/none');

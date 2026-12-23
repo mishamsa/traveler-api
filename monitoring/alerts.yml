@@ -1,0 +1,19 @@
+groups:
+  - name: traveler
+    rules:
+      - alert: AppDown
+        expr: up{job="app"} == 0
+        for: 30s
+        annotations: { summary: 'Застосунок не відповідає' }
+      - alert: DatabaseDown
+        expr: pg_up == 0
+        for: 30s
+        annotations: { summary: 'PostgreSQL недоступний' }
+      - alert: SlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m]))) > 0.2
+        for: 1m
+        annotations: { summary: 'p95 перевищує 200 мс' }
+      - alert: ServerErrors
+        expr: sum(rate(http_request_duration_seconds_count{status=~"5.."}[1m])) / sum(rate(http_request_duration_seconds_count[1m])) > 0.01
+        for: 1m
+        annotations: { summary: 'Понад 1% запитів завершуються помилкою сервера' }

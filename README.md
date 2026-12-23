@@ -64,6 +64,14 @@ docker compose -f compose.sharding.yml up --build
 docker compose -f compose.sharding.yml exec -T app node tools/shard-sql.js - < script.sql
 ```
 
+## Моніторинг
+
+```bash
+docker compose -f docker-compose.yml -f compose.monitoring.yml up --build
+```
+
+Застосунок віддає метрики на `/metrics`, Prometheus збирає їх щоп'ять секунд. Grafana з готовою панеллю «Traveler API»: http://localhost:3000, користувач `admin`, пароль зі змінної `GRAFANA_PASSWORD`. Правила сповіщень описано в `monitoring/alerts.yml`.
+
 ## Тести
 
 ```bash
