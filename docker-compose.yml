@@ -1,0 +1,69 @@
+name: traveler
+
+services:
+  # Основна база даних
+  postgres:
+    image: postgres:${PG_VERSION:-18}-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Задайте DB_NAME у файлі .env}
+      POSTGRES_USER: ${DB_USER:?Задайте DB_USER у файлі .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Задайте DB_PASSWORD у файлі .env}
+    volumes:
+      # Починаючи з версії 18 образ зберігає дані в підкаталозі /var/lib/postgresql/<версія>
+      - postgres_data:/var/lib/postgresql
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    ports:
+      # Доступ лише з цього комп'ютера
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    networks: [backend]
+    healthcheck:
+      # Під час ініціалізації сервер слухає лише сокет, тому перевіряємо саме TCP
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          cpus: "${DB_CPUS:-1.0}"
+          memory: 1G
+    security_opt: ["no-new-privileges:true"]
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+  # REST API
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
+      DB_POOL: ${DB_POOL:-10}
+      LOG_LEVEL: ${LOG_LEVEL:-warn}
+    ports:
+      - "${APP_PORT:-4567}:4567"
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4567/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "${APP_CPUS:-1.0}"
+          memory: 512M
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+volumes:
+  postgres_data:
+
+networks:
+  backend:

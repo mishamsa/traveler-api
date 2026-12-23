@@ -33,6 +33,13 @@ node --env-file=.env src/server.js
 
 Перевірка: http://localhost:4567/health
 
+## Запуск у Docker
+
+```bash
+cp .env.example .env      # змініть DB_PASSWORD
+docker compose up --build
+```
+
 ## Тести
 
 ```bash

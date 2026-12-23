@@ -1,12 +1,13 @@
 name: perf
-# Запускається вручну: навантажувальні тести без Docker
+# Запускається вручну: навантажувальні тести та порівняння варіантів архітектури
 on:
   workflow_dispatch:
     inputs:
+      suite: { description: 'Набір: native, docker, replication, sharding, jsonb', default: native }
       scenarios: { description: 'Сценарії через пробіл', default: 'load stress spike endurance' }
 permissions: { contents: write }
 jobs:
-  native:
+  perf:
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     env:
@@ -17,7 +18,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - uses: ./.github/actions/tools
       - run: npm ci && npm run migrate
-      - run: bash ci/perf-native.sh ${{ inputs.scenarios }}
+      - run: bash ci/perf-${{ inputs.suite }}.sh ${{ inputs.suite == 'native' && inputs.scenarios || '' }}
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: bash ci/publish.sh native
+        run: bash ci/publish.sh ${{ inputs.suite }}

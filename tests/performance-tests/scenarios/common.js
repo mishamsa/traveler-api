@@ -8,6 +8,7 @@ import { check, sleep } from 'k6';
 import { ENDPOINTS } from '../config/endpoints.js';
 
 const SEED_PLANS = 200;
+const OPERATIONS = ['GET plan', 'GET plans', 'POST plan', 'PUT plan', 'DELETE plan', 'POST location', 'DELETE location'];
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 /** stages: [{ name, duration (секунди), target }] */
@@ -19,6 +20,7 @@ export function buildOptions(stages) {
     thresholds[`http_req_failed{stage:${i}}`] = ['rate>=0'];
     thresholds[`http_reqs{stage:${i}}`] = ['count>=0'];
   });
+  OPERATIONS.forEach((name) => { thresholds[`http_req_duration{name:${name}}`] = ['max>=0']; });
   return {
     setupTimeout: '2m',
     teardownTimeout: '2m',
@@ -116,6 +118,10 @@ export function createSummary(title, stages) {
       max: value('http_req_duration', i, 'max'),
       failed: value('http_req_failed', i, 'rate') * 100,
     }));
+    const operations = Object.fromEntries(OPERATIONS.map((name) => {
+      const { values } = data.metrics[`http_req_duration{name:${name}}`];
+      return [name, { avg: values.avg, p95: values['p(95)'] }];
+    }));
     const total = {
       requests: data.metrics.http_reqs.values.count,
       avg: data.metrics.http_req_duration.values.avg,
@@ -128,11 +134,12 @@ export function createSummary(title, stages) {
       `${'Етап'.padEnd(24)}${cell('VU', 6)}${cell('Запитів/с', 12)}${cell('avg, мс', 10)}${cell('p95, мс', 10)}${cell('p99, мс', 10)}${cell('max, мс', 10)}${cell('Помилки', 10)}`,
       ...rows.map((r) => r.name.padEnd(24) + cell(r.target, 6) + cell(r.rps.toFixed(0), 12) + cell(r.avg.toFixed(1), 10)
         + cell(r.p95.toFixed(1), 10) + cell(r.p99.toFixed(1), 10) + cell(r.max.toFixed(0), 10) + cell(`${r.failed.toFixed(2)}%`, 10)),
+      `За операціями (avg / p95, мс): ${OPERATIONS.map((name) => `${name} ${operations[name].avg.toFixed(1)}/${operations[name].p95.toFixed(1)}`).join('; ')}`,
       `Усього запитів: ${total.requests}, http_req_duration avg=${total.avg.toFixed(1)} мс, p95=${total.p95.toFixed(1)} мс, http_req_failed=${total.failed.toFixed(2)}%\n`,
     ].join('\n');
     return {
       stdout: `${table}\n`,
-      [__ENV.REPORT || '/dev/null']: JSON.stringify({ title, stages: rows, total }, null, 2),
+      [__ENV.REPORT || '/dev/null']: JSON.stringify({ title, stages: rows, operations, total }, null, 2),
     };
   };
 }
