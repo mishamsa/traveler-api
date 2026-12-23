@@ -1,0 +1,34 @@
+master :5432   plans=1 md5=c225142eeedf5f068cc52bbab39f29ac locations=3 md5=0efeac4188f553a90edcc6d0f8eb1775
+replica :55432 plans=1 md5=c225142eeedf5f068cc52bbab39f29ac locations=3 md5=0efeac4188f553a90edcc6d0f8eb1775
+replica :55433 plans=1 md5=c225142eeedf5f068cc52bbab39f29ac locations=3 md5=0efeac4188f553a90edcc6d0f8eb1775
+
+$ psql -h 127.0.0.1 -p 5432
+ title  |  name  | visit_order |          created_at           
+--------+--------+-------------+-------------------------------
+ Європа | Paris  |           1 | 2026-12-23 20:58:52.974979+00
+ Європа | Rome   |           2 | 2026-12-23 20:58:52.982445+00
+ Європа | Madrid |           3 | 2026-12-23 20:58:52.990072+00
+(3 rows)
+
+
+$ psql -h 127.0.0.1 -p 55432
+ title  |  name  | visit_order |          created_at           
+--------+--------+-------------+-------------------------------
+ Європа | Paris  |           1 | 2026-12-23 20:58:52.974979+00
+ Європа | Rome   |           2 | 2026-12-23 20:58:52.982445+00
+ Європа | Madrid |           3 | 2026-12-23 20:58:52.990072+00
+(3 rows)
+
+
+ application_name |   state   | sync_state | lag_bytes 
+------------------+-----------+------------+-----------
+ replica1         | streaming | quorum     |         0
+ replica2         | streaming | quorum     |         0
+(2 rows)
+
+$ одну репліку зупинено: запис працює
+POST: HTTP 201, 0.002281 с
+$ зупинено обидві: COMMIT чекає
+POST: HTTP 000, 5.002160 с
+$ репліка повернулася
+POST: HTTP 201, 0.002488 с
