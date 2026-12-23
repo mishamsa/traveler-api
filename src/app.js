@@ -6,7 +6,7 @@ import * as schemas from './schemas.js';
 // Порушення обмежень бази, спричинені даними клієнта
 const CLIENT_DATA_ERRORS = new Set(['23502', '23514', '22001', '22003', '22007', '22008', '22021', '22P02']);
 
-export function createApp(pool, { logger = false } = {}) {
+export function createApp(storage, { logger = false } = {}) {
   // Типи не перетворюються: рядок "100" не є числом
   const app = Fastify({ logger, ajv: { customOptions: { coerceTypes: false, multipleOfPrecision: 6 } } });
 
@@ -42,7 +42,7 @@ export function createApp(pool, { logger = false } = {}) {
     const started = performance.now();
     let status = 'healthy';
     try {
-      await pool.query('SELECT 1');
+      await Promise.all(storage.pools.map((pool) => pool.query('SELECT 1')));
     } catch (error) {
       request.log.error(error);
       status = 'unhealthy';
@@ -56,26 +56,31 @@ export function createApp(pool, { logger = false } = {}) {
   });
 
   const { params } = schemas;
+  const dbFor = (request) => storage.forId(request.params.id);
   app.get('/api/travel-plans', { schema: { querystring: schemas.listQuery } },
-    (request) => plans.listPlans(pool, request.query));
+    (request) => plans.listPlans(storage.pools, request.query));
   app.post('/api/travel-plans', { schema: { body: schemas.createPlan } },
-    async (request, reply) => reply.code(201).send(await plans.createPlan(pool, request.body)));
+    async (request, reply) => {
+      const id = storage.newPlanId();
+      return reply.code(201).send(await plans.createPlan(storage.forId(id), id, request.body));
+    });
   app.get('/api/travel-plans/:id', { schema: { params } },
-    (request) => plans.getPlan(pool, request.params.id));
+    (request) => plans.getPlan(dbFor(request), request.params.id));
   app.put('/api/travel-plans/:id', { schema: { params, body: schemas.updatePlan } },
-    (request) => plans.updatePlan(pool, request.params.id, request.body));
+    (request) => plans.updatePlan(dbFor(request), request.params.id, request.body));
   app.delete('/api/travel-plans/:id', { schema: { params } }, async (request, reply) => {
-    await plans.deletePlan(pool, request.params.id);
+    await plans.deletePlan(dbFor(request), request.params.id);
     return reply.code(204).send();
   });
 
   app.post('/api/travel-plans/:id/locations', { schema: { params, body: schemas.createLocation } },
     async (request, reply) => reply.code(201).send(
-      await locations.addLocation(pool, request.params.id, request.body)));
+      await locations.addLocation(dbFor(request), request.params.id,
+        storage.newLocationId(request.params.id), request.body)));
   app.put('/api/locations/:id', { schema: { params, body: schemas.updateLocation } },
-    (request) => locations.updateLocation(pool, request.params.id, request.body));
+    (request) => locations.updateLocation(dbFor(request), request.params.id, request.body));
   app.delete('/api/locations/:id', { schema: { params } }, async (request, reply) => {
-    await locations.deleteLocation(pool, request.params.id);
+    await locations.deleteLocation(dbFor(request), request.params.id);
     return reply.code(204).send();
   });
 

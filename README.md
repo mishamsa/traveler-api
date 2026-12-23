@@ -18,6 +18,8 @@ REST API для спільного планування подорожей. Кі
 | `src/schemas.js` | JSON-схеми запитів |
 | `src/db.js`, `src/migrate.js` | Пул з'єднань, транзакції, міграції |
 | `db/migrations/` | SQL-сценарії схеми |
+| `src/storage.js` | Вибір бази: одна або 16 секцій |
+| `tools/shard-sql.js` | SQL-сценарій для всіх секцій |
 | `docs/` | Опис API у форматі OpenAPI, схема бази |
 | `tests/*.hurl` | HTTP-тести |
 | `tests/integration/` | Тести конкурентного доступу |
@@ -49,6 +51,18 @@ docker compose up --build
 | Фізична синхронна | те саме з додатковим `-f compose.sync.yml` |
 
 Master доступний на порту 5432, репліки на 55432 і 55433. Перед зміною варіанта видаліть томи: `docker compose down -v`.
+
+## Шардинг
+
+```bash
+docker compose -f compose.sharding.yml up --build
+```
+
+Чотири вузли PostgreSQL містять по чотири бази. План і його локації лежать в одній базі, її визначає остання цифра UUID за файлом `config/mapping.json`. Застосувати SQL-сценарій до всіх 16 баз або до жодної:
+
+```bash
+docker compose -f compose.sharding.yml exec -T app node tools/shard-sql.js - < script.sql
+```
 
 ## Тести
 

@@ -9,15 +9,15 @@ async function lockPlan(client, planId) {
   if (rowCount === 0) throw new NotFoundError('Travel plan not found');
 }
 
-export function addLocation(pool, planId, body) {
+export function addLocation(pool, planId, id, body) {
   const entries = pick(body, LOCATION_FIELDS);
   return transaction(pool, async (client) => {
     await lockPlan(client, planId);
     const { rows } = await client.query(
-      `INSERT INTO locations (travel_plan_id, visit_order, ${entries.map(([field]) => field).join(', ')})
-       SELECT $1, COALESCE(MAX(visit_order), 0) + 1, ${entries.map((_, i) => `$${i + 2}`).join(', ')}
+      `INSERT INTO locations (id, travel_plan_id, visit_order, ${entries.map(([field]) => field).join(', ')})
+       SELECT $2, $1, COALESCE(MAX(visit_order), 0) + 1, ${entries.map((_, i) => `$${i + 3}`).join(', ')}
        FROM locations WHERE travel_plan_id = $1 RETURNING *`,
-      [planId, ...entries.map(([, value]) => value)]);
+      [planId, id, ...entries.map(([, value]) => value)]);
     return rows[0];
   });
 }

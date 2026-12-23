@@ -12,6 +12,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
 COPY db/migrations ./db/migrations
+COPY tools ./tools
+COPY config ./config
 # Користувач node уже є в базовому образі, root не потрібен
 USER node
 EXPOSE 4567

@@ -1,0 +1,64 @@
+# Шардинг: 4 вузли PostgreSQL по 4 бази. Розподіл описано в config/mapping.json
+#   docker compose -f compose.sharding.yml up --build
+name: traveler-sharding
+
+services:
+  postgres_00:
+    extends: { file: docker-compose.yml, service: postgres }
+    environment: { SHARDS: "0 1 2 3" }
+    volumes: !override
+      - shard_00:/var/lib/postgresql
+      - ./db/migrations:/migrations:ro
+      - ./db/shards/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    ports: !reset []
+
+  postgres_01:
+    extends: { file: docker-compose.yml, service: postgres }
+    environment: { SHARDS: "4 5 6 7" }
+    volumes: !override
+      - shard_01:/var/lib/postgresql
+      - ./db/migrations:/migrations:ro
+      - ./db/shards/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    ports: !reset []
+
+  postgres_02:
+    extends: { file: docker-compose.yml, service: postgres }
+    environment: { SHARDS: "8 9 a b" }
+    volumes: !override
+      - shard_02:/var/lib/postgresql
+      - ./db/migrations:/migrations:ro
+      - ./db/shards/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    ports: !reset []
+
+  postgres_03:
+    extends: { file: docker-compose.yml, service: postgres }
+    environment: { SHARDS: "c d e f" }
+    volumes: !override
+      - shard_03:/var/lib/postgresql
+      - ./db/migrations:/migrations:ro
+      - ./db/shards/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    ports: !reset []
+
+  app:
+    extends: { file: docker-compose.yml, service: app }
+    environment:
+      SHARD_MAP: /app/config/mapping.json
+      SHARD_POOL: ${SHARD_POOL:-4}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./config:/app/config:ro
+    depends_on: !override
+      postgres_00: { condition: service_healthy }
+      postgres_01: { condition: service_healthy }
+      postgres_02: { condition: service_healthy }
+      postgres_03: { condition: service_healthy }
+
+volumes:
+  shard_00:
+  shard_01:
+  shard_02:
+  shard_03:
+
+networks:
+  backend:

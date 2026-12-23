@@ -4,10 +4,11 @@ import pg from 'pg';
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, Number);
 pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
 
-export function createPool(connectionString = process.env.DATABASE_URL) {
+/** Приймає адресу бази або окремі параметри { host, port, database, user, password, max }. */
+export function createPool(target = process.env.DATABASE_URL) {
   const pool = new pg.Pool({
-    connectionString,
     max: Number(process.env.DB_POOL ?? 10),
+    ...(typeof target === 'object' ? target : { connectionString: target }),
   });
   // Обрив вільного з'єднання не має зупиняти процес, пул відкриє нове
   pool.on('error', (error) => console.error('Idle connection error:', error.message));

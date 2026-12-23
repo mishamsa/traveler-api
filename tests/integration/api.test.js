@@ -3,9 +3,10 @@ import { after, before, test } from 'node:test';
 import { createApp } from '../../src/app.js';
 import { createPool } from '../../src/db.js';
 import { migrate } from '../../src/migrate.js';
+import { singleStorage } from '../../src/storage.js';
 
 const pool = createPool(process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL);
-const app = createApp(pool);
+const app = createApp(singleStorage(pool));
 const MISSING = '00000000-0000-4000-8000-000000000000';
 
 before(() => migrate(pool));
@@ -153,7 +154,7 @@ test('зміна порядку зсуває сусідні локації', asy
 test('health: 503 без бази', async () => {
   assert.equal((await call('GET', '/health')).status, 200);
   const deadPool = createPool('postgres://nobody@127.0.0.1:1/none');
-  const broken = createApp(deadPool);
+  const broken = createApp(singleStorage(deadPool));
   assert.equal((await broken.inject('/health')).statusCode, 503);
   await broken.close();
 });

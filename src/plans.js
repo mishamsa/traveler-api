@@ -6,7 +6,20 @@ export function pick(body, fields) {
   return fields.filter((field) => body[field] !== undefined).map((field) => [field, body[field]]);
 }
 
-export async function listPlans(db, { limit, offset }) {
+/**
+ * Список збираємо з усіх баз: кожна повертає свої найновіші плани, далі результати об'єднуються.
+ * Кожна база має віддати offset + limit рядків, бо заздалегідь невідомо, де лежать потрібні.
+ */
+export async function listPlans(pools, { limit, offset }) {
+  const [take, skip] = [Number(limit), Number(offset)];
+  if (pools.length === 1) return selectPlans(pools[0], take, skip);
+  const parts = await Promise.all(pools.map((pool) => selectPlans(pool, take + skip, 0)));
+  return parts.flat()
+    .sort((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1))
+    .slice(skip, skip + take);
+}
+
+async function selectPlans(db, limit, offset) {
   const { rows } = await db.query(
     `SELECT p.*, (SELECT COUNT(*)::int FROM locations l WHERE l.travel_plan_id = p.id) AS location_count
      FROM travel_plans p ORDER BY p.created_at DESC, p.id LIMIT $1 OFFSET $2`, [limit, offset]);
@@ -21,8 +34,8 @@ export async function getPlan(db, id) {
   return { ...plan, locations: rows };
 }
 
-export async function createPlan(db, body) {
-  const entries = pick(body, PLAN_FIELDS);
+export async function createPlan(db, id, body) {
+  const entries = [['id', id], ...pick(body, PLAN_FIELDS)];
   const { rows } = await db.query(
     `INSERT INTO travel_plans (${entries.map(([field]) => field).join(', ')})
      VALUES (${entries.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING *`,
