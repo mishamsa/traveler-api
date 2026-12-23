@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { createApp } from '../../src/app.js';
+import { createPool } from '../../src/db.js';
+import { migrate } from '../../src/migrate.js';
+
+const pool = createPool(process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL);
+const app = createApp(pool);
+const MISSING = '00000000-0000-4000-8000-000000000000';
+
+before(() => migrate(pool));
+after(async () => {
+  await app.close();
+  await pool.end();
+});
+
+async function call(method, url, payload) {
+  const response = await app.inject({ method, url, payload });
+  return { status: response.statusCode, body: response.body ? response.json() : null };
+}
+const newPlan = async (fields = {}) =>
+  (await call('POST', '/api/travel-plans', { title: 'Європа', budget: 2000, currency: 'EUR', ...fields })).body;
+const addLocation = async (plan, name) =>
+  (await call('POST', `/api/travel-plans/${plan.id}/locations`, { name })).body;
+const order = async (plan) =>
+  (await call('GET', `/api/travel-plans/${plan.id}`)).body.locations.map((l) => `${l.name}:${l.visit_order}`);
+
+test('CRUD плану', async () => {
+  const created = await call('POST', '/api/travel-plans', { title: 'Рим', start_date: '2026-05-01', end_date: '2026-05-07' });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.version, 1);
+  assert.equal(created.body.start_date, '2026-05-01');
+  const url = `/api/travel-plans/${created.body.id}`;
+  const updated = await call('PUT', url, { title: 'Рим і Флоренція', version: 1 });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.version, 2);
+  assert.equal(updated.body.start_date, '2026-05-01');
+  assert.equal((await call('DELETE', url)).status, 204);
+  assert.equal((await call('GET', url)).status, 404);
+});
+
+test('видалення плану видаляє локації', async () => {
+  const plan = await newPlan();
+  const location = await addLocation(plan, 'Paris');
+  await call('DELETE', `/api/travel-plans/${plan.id}`);
+  assert.equal((await call('DELETE', `/api/locations/${location.id}`)).status, 404);
+});
+
+test('некоректні дані дають 400', async () => {
+  for (const body of [{}, { title: '' }, { title: '   ' }, { title: 'x'.repeat(201) }, { title: 'A', budget: -1 },
+    { title: 'A', budget: '100' }, { title: 'A', budget: 1000.123 }, { title: 'A', currency: 'EURO' },
+    { title: 'A', start_date: '2026-05-07', end_date: '2026-05-01' }, { title: 'A\u0000' }]) {
+    assert.equal((await call('POST', '/api/travel-plans', body)).status, 400, JSON.stringify(body));
+  }
+  const plan = await newPlan();
+  assert.equal((await call('PUT', `/api/travel-plans/${plan.id}`, { title: 'Без версії' })).status, 400);
+  assert.equal((await call('GET', '/api/travel-plans/abc')).status, 400);
+  assert.equal((await call('POST', `/api/travel-plans/${plan.id}/locations`, { name: 'A', latitude: 91 })).status, 400);
+  const broken = await app.inject({ method: 'POST', url: '/api/travel-plans', payload: '{', headers: { 'content-type': 'application/json' } });
+  assert.equal(broken.statusCode, 400);
+});
+
+test('відсутні записи дають 404', async () => {
+  assert.equal((await call('GET', `/api/travel-plans/${MISSING}`)).status, 404);
+  assert.equal((await call('PUT', `/api/travel-plans/${MISSING}`, { version: 1 })).status, 404);
+  assert.equal((await call('POST', `/api/travel-plans/${MISSING}/locations`, { name: 'A' })).status, 404);
+  assert.equal((await call('DELETE', `/api/locations/${MISSING}`)).status, 404);
+});
+
+test('SQL у назві зберігається як текст', async () => {
+  const title = "'); DROP TABLE locations; --";
+  assert.equal((await newPlan({ title })).title, title);
+  assert.equal((await call('GET', '/api/travel-plans')).status, 200);
+});
+
+test('проблема 1: друге оновлення плану зі старою версією дає 409', async () => {
+  const plan = await newPlan();
+  const url = `/api/travel-plans/${plan.id}`;
+  assert.equal((await call('PUT', url, { budget: 2500, version: 1 })).status, 200);
+  const late = await call('PUT', url, { title: 'Супер Європа', version: 1 });
+  assert.equal(late.status, 409);
+  assert.equal(late.body.current_version, 2);
+  assert.equal((await call('GET', url)).body.budget, 2500);
+});
+
+test('проблема 1: з 20 одночасних оновлень проходить одне', async () => {
+  const plan = await newPlan();
+  const results = await Promise.all(Array.from({ length: 20 }, (_, i) =>
+    call('PUT', `/api/travel-plans/${plan.id}`, { budget: i, version: 1 })));
+  assert.equal(results.filter((r) => r.status === 200).length, 1);
+  assert.equal(results.filter((r) => r.status === 409).length, 19);
+});
+
+test('проблема 2: одночасно додані локації отримують різні номери', async () => {
+  const plan = await newPlan();
+  const added = await Promise.all(Array.from({ length: 30 }, (_, i) => addLocation(plan, `Місто ${i}`)));
+  assert.deepEqual(added.map((l) => l.visit_order).sort((a, b) => a - b), Array.from({ length: 30 }, (_, i) => i + 1));
+});
+
+test('зміна порядку зсуває сусідні локації', async () => {
+  const plan = await newPlan();
+  const [a, , , d] = [await addLocation(plan, 'A'), await addLocation(plan, 'B'), await addLocation(plan, 'C'), await addLocation(plan, 'D')];
+  assert.equal((await call('PUT', `/api/locations/${d.id}`, { visit_order: 2, version: d.version })).status, 200);
+  assert.deepEqual(await order(plan), ['A:1', 'D:2', 'B:3', 'C:4']);
+  await call('PUT', `/api/locations/${a.id}`, { visit_order: 3, version: a.version });
+  assert.deepEqual(await order(plan), ['D:1', 'B:2', 'A:3', 'C:4']);
+});
+
+test('health: 503 без бази', async () => {
+  assert.equal((await call('GET', '/health')).status, 200);
+  const deadPool = createPool('postgres://nobody@127.0.0.1:1/none');
+  const broken = createApp(deadPool);
+  assert.equal((await broken.inject('/health')).statusCode, 503);
+  await broken.close();
+});

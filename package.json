@@ -1,0 +1,18 @@
+{
+  "name": "traveler-api",
+  "version": "1.0.0",
+  "description": "REST API для спільного планування подорожей",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "migrate": "node src/migrate.js",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\""
+  },
+  "dependencies": {
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1"
+  }
+}

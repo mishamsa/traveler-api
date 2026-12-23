@@ -1,0 +1,43 @@
+# Traveler API
+
+REST API для спільного планування подорожей. Кілька користувачів можуть одночасно змінювати один план без втрати даних.
+
+## Засоби
+
+- Node.js 22, Fastify
+- PostgreSQL 16+, драйвер `pg`, SQL-запити з параметрами
+- Тести: `node:test`, Hurl
+
+## Структура
+
+| Шлях | Вміст |
+|---|---|
+| `src/server.js` | Запуск сервера |
+| `src/app.js` | Маршрути, перевірка даних, обробка помилок |
+| `src/plans.js`, `src/locations.js` | Робота з планами та локаціями |
+| `src/schemas.js` | JSON-схеми запитів |
+| `src/db.js`, `src/migrate.js` | Пул з'єднань, транзакції, міграції |
+| `db/migrations/` | SQL-сценарії схеми |
+| `docs/` | Опис API у форматі OpenAPI, схема бази |
+| `tests/*.hurl` | HTTP-тести |
+| `tests/integration/` | Тести конкурентного доступу |
+
+## Запуск
+
+```bash
+npm ci
+cp .env.example .env      # вкажіть адресу своєї бази
+node --env-file=.env src/migrate.js
+node --env-file=.env src/server.js
+```
+
+Перевірка: http://localhost:4567/health
+
+## Тести
+
+```bash
+npm test                                                            # потрібна змінна DATABASE_URL
+hurl --test tests/*.hurl --variables-file tests/variables.properties  # потрібен запущений сервер
+```
+
+Опис API в `docs/travel_api_swagger.json` можна переглянути у Swagger Editor.
