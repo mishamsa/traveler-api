@@ -1,0 +1,23 @@
+name: perf
+# Запускається вручну: навантажувальні тести без Docker
+on:
+  workflow_dispatch:
+    inputs:
+      scenarios: { description: 'Сценарії через пробіл', default: 'load stress spike endurance' }
+permissions: { contents: write }
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      DATABASE_URL: postgres://travel:travel@localhost:5432/travel_planner_prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: ./.github/actions/tools
+      - run: npm ci && npm run migrate
+      - run: bash ci/perf-native.sh ${{ inputs.scenarios }}
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash ci/publish.sh native
