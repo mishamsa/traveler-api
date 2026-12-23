@@ -1,0 +1,19 @@
+# Синхронна реплікація, додається до фізичної:
+#   docker compose -f docker-compose.yml -f compose.physical.yml -f compose.sync.yml up --build
+services:
+  postgres:
+    # COMMIT завершується, коли зміни застосувала хоча б одна з двох реплік
+    command:
+      - postgres
+      - -c
+      - synchronous_standby_names=ANY 1 (replica1, replica2)
+      - -c
+      - synchronous_commit=remote_apply
+    environment:
+      # Сценарії ініціалізації не чекають на репліки, яких ще немає
+      PGOPTIONS: -c synchronous_commit=local
+
+  app:
+    depends_on:
+      replica1: { condition: service_healthy }
+      replica2: { condition: service_healthy }
