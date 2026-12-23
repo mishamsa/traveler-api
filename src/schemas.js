@@ -44,5 +44,6 @@ export const updatePlan = { type: 'object', required: ['version'], properties: {
 export const createLocation = { type: 'object', required: ['name'], properties: location };
 export const updateLocation = {
   type: 'object',
-  properties: { ...location, visit_order: { type: 'integer', minimum: 1, maximum: 1000000 } },
+  required: ['version'],
+  properties: { ...location, version, visit_order: { type: 'integer', minimum: 1, maximum: 1000000 } },
 };

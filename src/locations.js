@@ -1,5 +1,5 @@
 import { transaction } from './db.js';
-import { NotFoundError } from './errors.js';
+import { ConflictError, NotFoundError } from './errors.js';
 import { pick } from './plans.js';
 import { LOCATION_FIELDS } from './schemas.js';
 
@@ -22,32 +22,35 @@ export function addLocation(pool, planId, body) {
   });
 }
 
+/** Оптимістичне блокування за версією локації, як і для плану. */
 export function updateLocation(pool, id, body) {
   const entries = pick(body, [...LOCATION_FIELDS, 'visit_order']);
   return transaction(pool, async (client) => {
-    if (body.visit_order !== undefined) await makeRoom(client, id, body.visit_order);
-    if (entries.length === 0) {
-      const { rows: [same] } = await client.query('SELECT * FROM locations WHERE id = $1', [id]);
-      if (!same) throw new NotFoundError('Location not found');
-      return same;
-    }
+    if (body.visit_order !== undefined) await makeRoom(client, id, body);
+    const assignments = entries.map(([field], i) => `${field} = $${i + 3}`);
     const { rows: [location] } = await client.query(
-      `UPDATE locations SET ${entries.map(([field], i) => `${field} = $${i + 2}`).join(', ')}
-       WHERE id = $1 RETURNING *`,
-      [id, ...entries.map(([, value]) => value)]);
-    if (!location) throw new NotFoundError('Location not found');
-    return location;
+      `UPDATE locations SET ${[...assignments, 'version = version + 1'].join(', ')}
+       WHERE id = $1 AND version = $2 RETURNING *`,
+      [id, body.version, ...entries.map(([, value]) => value)]);
+    if (location) return location;
+    const { rows: [current] } = await client.query('SELECT version FROM locations WHERE id = $1', [id]);
+    throw current ? new ConflictError(current.version) : new NotFoundError('Location not found');
   });
 }
 
-/** Зсуває сусідні локації, щоб номер target звільнився. */
-async function makeRoom(client, id, target) {
+/**
+ * Зсуває сусідні локації, щоб потрібний номер звільнився. Версії сусідів не змінюються:
+ * їхній вміст не редагували, тож це не конфлікт для інших користувачів.
+ */
+async function makeRoom(client, id, { version, visit_order: target }) {
   const { rows: [found] } = await client.query('SELECT travel_plan_id FROM locations WHERE id = $1', [id]);
   if (!found) throw new NotFoundError('Location not found');
   await lockPlan(client, found.travel_plan_id);
-  // Номер читаємо вже після блокування, бо він міг змінитися
-  const { rows: [location] } = await client.query('SELECT visit_order FROM locations WHERE id = $1', [id]);
+  // Номер і версію читаємо вже після блокування плану, бо вони могли змінитися
+  const { rows: [location] } = await client.query(
+    'SELECT visit_order, version FROM locations WHERE id = $1 FOR UPDATE', [id]);
   if (!location) throw new NotFoundError('Location not found');
+  if (location.version !== version) throw new ConflictError(location.version);
   const old = location.visit_order;
   if (target < old) {
     await client.query(

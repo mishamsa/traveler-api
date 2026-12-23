@@ -97,6 +97,43 @@ test('проблема 2: одночасно додані локації отр�
   assert.deepEqual(added.map((l) => l.visit_order).sort((a, b) => a - b), Array.from({ length: 30 }, (_, i) => i + 1));
 });
 
+test('проблема 3: одночасне оновлення локації не губить зміни', async () => {
+  const plan = await newPlan();
+  const location = await addLocation(plan, 'Paris');
+  const url = `/api/locations/${location.id}`;
+  assert.equal((await call('PUT', url, { budget: 75 })).status, 400);
+  const results = await Promise.all([
+    call('PUT', url, { budget: 75, version: 1 }),
+    call('PUT', url, { notes: 'Tickets booked!', version: 1 }),
+  ]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+
+  // Користувач, який отримав 409, повторює зміну з новою версією
+  const loser = results[0].status === 409 ? { budget: 75 } : { notes: 'Tickets booked!' };
+  const conflict = results.find((r) => r.status === 409);
+  const retry = await call('PUT', url, { ...loser, version: conflict.body.current_version });
+  assert.equal(retry.status, 200);
+  assert.equal(retry.body.budget, 75);
+  assert.equal(retry.body.notes, 'Tickets booked!');
+  assert.equal(retry.body.version, 3);
+});
+
+test('одночасні зміни порядку, додавання та видалення лишають номери унікальними', async () => {
+  const plan = await newPlan();
+  const items = [];
+  for (let i = 0; i < 10; i++) items.push(await addLocation(plan, `L${i}`));
+  const results = await Promise.all([
+    ...items.map((l, i) => call('PUT', `/api/locations/${l.id}`, { visit_order: 10 - i, version: 1 })),
+    ...items.slice(0, 5).map((l) => call('PUT', `/api/locations/${l.id}`, { notes: 'x', version: 1 })),
+    ...Array.from({ length: 5 }, () => call('POST', `/api/travel-plans/${plan.id}/locations`, { name: 'N' })),
+    call('DELETE', `/api/locations/${items[9].id}`),
+  ]);
+  assert.deepEqual(results.filter((r) => r.status >= 500), []);
+  const { locations } = (await call('GET', `/api/travel-plans/${plan.id}`)).body;
+  assert.equal(new Set(locations.map((l) => l.visit_order)).size, locations.length);
+  assert.equal(locations.length, 14);
+});
+
 test('зміна порядку зсуває сусідні локації', async () => {
   const plan = await newPlan();
   const [a, , , d] = [await addLocation(plan, 'A'), await addLocation(plan, 'B'), await addLocation(plan, 'C'), await addLocation(plan, 'D')];

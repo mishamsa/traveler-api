@@ -8,7 +8,7 @@ const CLIENT_DATA_ERRORS = new Set(['23502', '23514', '22001', '22003', '22007',
 
 export function createApp(pool, { logger = false } = {}) {
   // Типи не перетворюються: рядок "100" не є числом
-  const app = Fastify({ logger, disableRequestLogging: true, ajv: { customOptions: { coerceTypes: false, multipleOfPrecision: 6 } } });
+  const app = Fastify({ logger, ajv: { customOptions: { coerceTypes: false, multipleOfPrecision: 6 } } });
 
   app.addHook('onSend', async (request, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff');

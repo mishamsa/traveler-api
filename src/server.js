@@ -2,7 +2,7 @@ import { createApp } from './app.js';
 import { createPool } from './db.js';
 
 const pool = createPool();
-const app = createApp(pool, { logger: { level: process.env.LOG_LEVEL ?? 'info' } });
+const app = createApp(pool, { logger: { level: process.env.LOG_LEVEL ?? 'warn' } });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, async () => {
