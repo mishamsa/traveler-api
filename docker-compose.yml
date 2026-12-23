@@ -42,6 +42,7 @@ services:
       DATABASE_URL: postgres://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
       DB_POOL: ${DB_POOL:-10}
       LOG_LEVEL: ${LOG_LEVEL:-warn}
+      LOCATIONS_STORAGE: ${LOCATIONS_STORAGE:-relational}
     ports:
       - "${APP_PORT:-4567}:4567"
     depends_on:

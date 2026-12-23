@@ -1,7 +1,7 @@
-import { transaction } from './db.js';
-import { ConflictError, NotFoundError } from './errors.js';
+import { transaction } from '../db.js';
+import { ConflictError, NotFoundError } from '../errors.js';
 import { pick } from './plans.js';
-import { LOCATION_FIELDS } from './schemas.js';
+import { LOCATION_FIELDS } from '../schemas.js';
 
 /** Блокує рядок плану: зміни порядку в межах одного плану виконуються по черзі. */
 async function lockPlan(client, planId) {

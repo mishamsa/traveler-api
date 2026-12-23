@@ -14,7 +14,7 @@ REST API для спільного планування подорожей. Кі
 |---|---|
 | `src/server.js` | Запуск сервера |
 | `src/app.js` | Маршрути, перевірка даних, обробка помилок |
-| `src/plans.js`, `src/locations.js` | Робота з планами та локаціями |
+| `src/repositories/` | Плани й локації: `relational` (окрема таблиця) і `jsonb` (масив у рядку плану) |
 | `src/schemas.js` | JSON-схеми запитів |
 | `src/db.js`, `src/migrate.js` | Пул з'єднань, транзакції, міграції |
 | `db/migrations/` | SQL-сценарії схеми |
@@ -63,6 +63,10 @@ docker compose -f compose.sharding.yml up --build
 ```bash
 docker compose -f compose.sharding.yml exec -T app node tools/shard-sql.js - < script.sql
 ```
+
+## Зберігання локацій у JSONB
+
+Міграція `003_locations_jsonb.sql` переносить локації в стовпець `travel_plans.locations`. Спосіб зберігання вибирає змінна `LOCATIONS_STORAGE`: `relational` або `jsonb`. Під час роботи дані між варіантами не синхронізуються, тому перемикати їх на заповненій базі треба разом із перенесенням.
 
 ## Моніторинг
 

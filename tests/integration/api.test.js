@@ -6,6 +6,7 @@ import { migrate } from '../../src/migrate.js';
 import { singleStorage } from '../../src/storage.js';
 
 const pool = createPool(process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL);
+// Той самий набір перевіряє обидва способи зберігання локацій: див. jsonb.test.js
 const app = createApp(singleStorage(pool));
 const MISSING = '00000000-0000-4000-8000-000000000000';
 
@@ -73,6 +74,18 @@ test('відсутні записи дають 404', async () => {
   assert.equal((await call('PUT', `/api/travel-plans/${MISSING}`, { version: 1 })).status, 404);
   assert.equal((await call('POST', `/api/travel-plans/${MISSING}/locations`, { name: 'A' })).status, 404);
   assert.equal((await call('DELETE', `/api/locations/${MISSING}`)).status, 404);
+});
+
+test('дати локації зберігаються в UTC, порожні поля повертаються як null', async () => {
+  const plan = await newPlan();
+  const { body } = await call('POST', `/api/travel-plans/${plan.id}/locations`,
+    { name: 'Paris', arrival_date: '2026-05-01T12:00:00+03:00', latitude: 48.8584 });
+  assert.equal(body.arrival_date, '2026-05-01T09:00:00.000Z');
+  assert.equal(body.latitude, 48.8584);
+  assert.equal(body.notes, null);
+  assert.equal(body.travel_plan_id, plan.id);
+  const wrong = await call('PUT', `/api/locations/${body.id}`, { departure_date: '2026-05-01T08:00:00Z', version: 1 });
+  assert.equal(wrong.status, 400);
 });
 
 test('SQL у назві зберігається як текст', async () => {

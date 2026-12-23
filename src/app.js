@@ -1,13 +1,16 @@
 import Fastify from 'fastify';
-import * as locations from './locations.js';
+import { ValidationError } from './errors.js';
 import { registerMetrics } from './metrics.js';
-import * as plans from './plans.js';
+import * as jsonb from './repositories/jsonb.js';
+import * as relational from './repositories/relational.js';
 import * as schemas from './schemas.js';
 
 // Порушення обмежень бази, спричинені даними клієнта
 const CLIENT_DATA_ERRORS = new Set(['23502', '23514', '22001', '22003', '22007', '22008', '22021', '22P02']);
 
-export function createApp(storage, { logger = false } = {}) {
+export function createApp(storage, { logger = false, locations = process.env.LOCATIONS_STORAGE ?? 'relational' } = {}) {
+  const repository = { relational, jsonb }[locations];
+  if (!repository) throw new Error(`Невідоме сховище локацій: ${locations}`);
   // Типи не перетворюються: рядок "100" не є числом
   const app = Fastify({ logger, ajv: { customOptions: { coerceTypes: false, multipleOfPrecision: 6 } } });
 
@@ -25,6 +28,9 @@ export function createApp(storage, { logger = false } = {}) {
   app.setErrorHandler((error, request, reply) => {
     if (error.validation) {
       return reply.code(400).send({ error: 'Validation error', details: [error.message] });
+    }
+    if (error instanceof ValidationError) {
+      return reply.code(400).send({ error: error.message, details: [error.rule] });
     }
     if (CLIENT_DATA_ERRORS.has(error.code)) {
       return reply.code(400).send({ error: 'Validation error', details: [error.constraint ?? 'Invalid value'] });
@@ -61,29 +67,29 @@ export function createApp(storage, { logger = false } = {}) {
   const { params } = schemas;
   const dbFor = (request) => storage.forId(request.params.id);
   app.get('/api/travel-plans', { schema: { querystring: schemas.listQuery } },
-    (request) => plans.listPlans(storage.pools, request.query));
+    (request) => repository.listPlans(storage.pools, request.query));
   app.post('/api/travel-plans', { schema: { body: schemas.createPlan } },
     async (request, reply) => {
       const id = storage.newPlanId();
-      return reply.code(201).send(await plans.createPlan(storage.forId(id), id, request.body));
+      return reply.code(201).send(await repository.createPlan(storage.forId(id), id, request.body));
     });
   app.get('/api/travel-plans/:id', { schema: { params } },
-    (request) => plans.getPlan(dbFor(request), request.params.id));
+    (request) => repository.getPlan(dbFor(request), request.params.id));
   app.put('/api/travel-plans/:id', { schema: { params, body: schemas.updatePlan } },
-    (request) => plans.updatePlan(dbFor(request), request.params.id, request.body));
+    (request) => repository.updatePlan(dbFor(request), request.params.id, request.body));
   app.delete('/api/travel-plans/:id', { schema: { params } }, async (request, reply) => {
-    await plans.deletePlan(dbFor(request), request.params.id);
+    await repository.deletePlan(dbFor(request), request.params.id);
     return reply.code(204).send();
   });
 
   app.post('/api/travel-plans/:id/locations', { schema: { params, body: schemas.createLocation } },
     async (request, reply) => reply.code(201).send(
-      await locations.addLocation(dbFor(request), request.params.id,
+      await repository.addLocation(dbFor(request), request.params.id,
         storage.newLocationId(request.params.id), request.body)));
   app.put('/api/locations/:id', { schema: { params, body: schemas.updateLocation } },
-    (request) => locations.updateLocation(dbFor(request), request.params.id, request.body));
+    (request) => repository.updateLocation(dbFor(request), request.params.id, request.body));
   app.delete('/api/locations/:id', { schema: { params } }, async (request, reply) => {
-    await locations.deleteLocation(dbFor(request), request.params.id);
+    await repository.deleteLocation(dbFor(request), request.params.id);
     return reply.code(204).send();
   });
 
