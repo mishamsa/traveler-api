@@ -1,0 +1,11 @@
+Success tests/crud.hurl (6 request(s) in 29 ms)
+Success tests/race-conditions.hurl (9 request(s) in 35 ms)
+Success tests/management.hurl (10 request(s) in 49 ms)
+Success tests/validation.hurl (32 request(s) in 56 ms)
+--------------------------------------------------------------------------------
+Executed files:    4
+Executed requests: 57 (966.1/s)
+Succeeded files:   4 (100.0%)
+Failed files:      0 (0.0%)
+Duration:          59 ms
+

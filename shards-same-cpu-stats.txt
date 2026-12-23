@@ -1,0 +1,6 @@
+NAME                              CPU %     MEM USAGE / LIMIT
+traveler-sharding-app-1           76.81%    54.59MiB / 512MiB
+traveler-sharding-postgres_01-1   25.31%    83.09MiB / 1GiB
+traveler-sharding-postgres_03-1   26.36%    82.68MiB / 1GiB
+traveler-sharding-postgres_00-1   25.50%    82.79MiB / 1GiB
+traveler-sharding-postgres_02-1   25.64%    82.84MiB / 1GiB
