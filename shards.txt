@@ -1,0 +1,19 @@
+$ docker compose ps
+NAME                              STATUS
+traveler-sharding-app-1           Up 6 minutes (healthy)
+traveler-sharding-postgres_00-1   Up 6 minutes (healthy)
+traveler-sharding-postgres_01-1   Up 6 minutes (healthy)
+traveler-sharding-postgres_02-1   Up 6 minutes (healthy)
+traveler-sharding-postgres_03-1   Up 6 minutes (healthy)
+
+План 5a7e5ddd-65ef-4565-a647-5c0c91a81ec6, локація c1ca6a34-9c15-48bb-a386-ed8b067e0c46 -> db_6
+ current_database |  title   | name  
+------------------+----------+-------
+ db_6             | План 200 | Paris
+(1 row)
+
+Кількість планів у кожній базі:
+postgres_00/db_0: 15	postgres_00/db_1: 20	postgres_00/db_2: 11	postgres_00/db_3: 8
+postgres_01/db_4: 10	postgres_01/db_5: 12	postgres_01/db_6: 13	postgres_01/db_7: 9
+postgres_02/db_8: 5	postgres_02/db_9: 18	postgres_02/db_a: 12	postgres_02/db_b: 18
+postgres_03/db_c: 15	postgres_03/db_d: 9	postgres_03/db_e: 13	postgres_03/db_f: 12

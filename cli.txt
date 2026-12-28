@@ -1,0 +1,10 @@
+$ shard-sql.js  ALTER TABLE travel_plans ADD COLUMN rating int;
+Сценарій застосовано до 16 баз: db_0, db_1, db_2, db_3, db_4, db_5, db_6, db_7, db_8, db_9, db_a, db_b, db_c, db_d, db_e, db_f
+
+(у db_9 заздалегідь створено таблицю audit, тож тут сценарій має не вдатися)
+$ shard-sql.js  CREATE TABLE stats (id int); CREATE TABLE audit (id int);
+Помилка в 1 з 16 баз, зміни скасовано:
+  db_9: relation "audit" already exists
+
+$ чи лишилася таблиця stats у db_0?
+немає, зміни скасовано
