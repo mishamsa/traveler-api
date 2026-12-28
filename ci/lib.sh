@@ -16,7 +16,7 @@ run_load() { # назва результату
   echo "== $1"
   local stats=''
   k6 run -q tests/performance-tests/scenarios/warmup.js >/dev/null 2>&1 || true
-  if docker compose ps -q 2>/dev/null | grep -q .; then
+  if [ -n "$(docker compose ps -q 2>/dev/null)" ]; then
     (sleep 150; docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' > "out/$1-stats.txt") & stats=$!
   fi
   run_k6 "$1" tests/performance-tests/scenarios/load.js
