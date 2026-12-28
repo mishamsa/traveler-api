@@ -1,0 +1,4 @@
+NAME                  STATUS                   PORTS
+traveler-app-1        Up 6 minutes (healthy)   0.0.0.0:4567->4567/tcp, [::]:4567->4567/tcp
+traveler-postgres-1   Up 6 minutes (healthy)   127.0.0.1:5432->5432/tcp
+traveler-replica-1    Up 6 minutes (healthy)   127.0.0.1:55432->5432/tcp
