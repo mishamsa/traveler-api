@@ -1,0 +1,31 @@
+master :5432   plans=1 md5=10a07baa575c0bee7ac0439ee8af2685 locations=3 md5=572de6ab35b5ca47e6167a66214b0763
+replica :55432 plans=1 md5=10a07baa575c0bee7ac0439ee8af2685 locations=3 md5=572de6ab35b5ca47e6167a66214b0763
+
+$ psql -h 127.0.0.1 -p 5432
+ title  |  name  | visit_order |          created_at           
+--------+--------+-------------+-------------------------------
+ Європа | Paris  |           1 | 2026-12-28 19:19:04.960309+00
+ Європа | Rome   |           2 | 2026-12-28 19:19:04.966746+00
+ Європа | Madrid |           3 | 2026-12-28 19:19:04.972228+00
+(3 rows)
+
+
+$ psql -h 127.0.0.1 -p 55432
+ title  |  name  | visit_order |          created_at           
+--------+--------+-------------+-------------------------------
+ Європа | Paris  |           1 | 2026-12-28 19:19:04.960309+00
+ Європа | Rome   |           2 | 2026-12-28 19:19:04.966746+00
+ Європа | Madrid |           3 | 2026-12-28 19:19:04.972228+00
+(3 rows)
+
+
+  slot_name   |  plugin  | slot_type | active 
+--------------+----------+-----------+--------
+ traveler_sub | pgoutput | logical   | t
+(1 row)
+
+ application_name |   state   | sync_state 
+------------------+-----------+------------
+ traveler_sub     | streaming | async
+(1 row)
+

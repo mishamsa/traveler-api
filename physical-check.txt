@@ -1,0 +1,33 @@
+master :5432   plans=1 md5=3f45c0b6cf325776a246eff863c6aca6 locations=3 md5=5d1cc8693f845bbf07f1440f04bd2c37
+replica :55432 plans=1 md5=3f45c0b6cf325776a246eff863c6aca6 locations=3 md5=5d1cc8693f845bbf07f1440f04bd2c37
+replica :55433 plans=1 md5=3f45c0b6cf325776a246eff863c6aca6 locations=3 md5=5d1cc8693f845bbf07f1440f04bd2c37
+
+$ psql -h 127.0.0.1 -p 5432
+ title  |  name  | visit_order |          created_at           
+--------+--------+-------------+-------------------------------
+ Європа | Paris  |           1 | 2026-12-28 19:25:29.536033+00
+ Європа | Rome   |           2 | 2026-12-28 19:25:29.542648+00
+ Європа | Madrid |           3 | 2026-12-28 19:25:29.548743+00
+(3 rows)
+
+
+$ psql -h 127.0.0.1 -p 55432
+ title  |  name  | visit_order |          created_at           
+--------+--------+-------------+-------------------------------
+ Європа | Paris  |           1 | 2026-12-28 19:25:29.536033+00
+ Європа | Rome   |           2 | 2026-12-28 19:25:29.542648+00
+ Європа | Madrid |           3 | 2026-12-28 19:25:29.548743+00
+(3 rows)
+
+
+ application_name |   state   | sync_state | lag_bytes 
+------------------+-----------+------------+-----------
+ replica1         | streaming | async      |         0
+ replica2         | streaming | async      |         0
+(2 rows)
+
+$ запис у репліку
+ERROR:  cannot execute DELETE in a read-only transaction
+$ DDL на master видно в репліці
+CREATE TABLE
+ddl_demo
